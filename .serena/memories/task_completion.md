@@ -1,0 +1,1 @@
+After gameplay changes, at minimum run a production build with npm run build or npm run build-nolog. If working on local iteration, also verify behavior via npm run dev or npm run dev-nolog. No dedicated lint script is defined in package.json; Angular/Karma packages are present but no explicit test script is listed.

@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import StartGame from "../game/main";
 import { EventBus } from "../game/EventBus";
 

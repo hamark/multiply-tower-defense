@@ -1,0 +1,1 @@
+Project uses TypeScript. Game logic is organized by domain under src/game (entities, systems, scenes, utils, constants, types). Naming is standard TS/Angular: PascalCase for classes/files like Enemy.ts, camelCase for methods/functions/properties. Code appears to favor small gameplay classes with explicit getters and update methods.
