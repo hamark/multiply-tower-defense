@@ -52,6 +52,8 @@ export class Game extends Scene {
     private quizQuestionText!: Phaser.GameObjects.Text;
     private quizInputText!: Phaser.GameObjects.Text;
     private quizHintText!: Phaser.GameObjects.Text;
+    private quizPowerBarBg!: Phaser.GameObjects.Rectangle;
+    private quizPowerBar!: Phaser.GameObjects.Rectangle;
     private targetHighlight: Phaser.GameObjects.Arc | null = null;
     private activeQuizTower: Tower | null = null;
     private totalMistakes = 0;
@@ -142,8 +144,8 @@ export class Game extends Scene {
 
         this.combatSystem = new CombatSystem(this);
 
-        this.quizSystem = new QuizSystem({
-            onCorrectAnswer: (q) => this.handleQuizCorrectAnswer(q),
+        this.quizSystem = new QuizSystem(this.levelConfig.tables, {
+            onCorrectAnswer: (q, d) => this.handleQuizCorrectAnswer(q, d),
             onWrongAnswer: (q) => this.handleQuizWrongAnswer(q),
         });
 
@@ -221,7 +223,7 @@ export class Game extends Scene {
             bg.setStrokeStyle(2, 0xffffff, 0.5);
             btn.add(bg);
 
-            const label = config.factors.map((f) => `×${f}`).join(' ');
+            const label = config.name;
             btn.add(
                 this.add
                     .text(0, -12, label, {
@@ -394,12 +396,18 @@ export class Game extends Scene {
 
         this.quizPanel = this.add.container(cx, cy).setDepth(C.DEPTH_QUIZ);
 
-        const bg = this.add.rectangle(0, 0, 400, 140, 0x000000, 0.75);
+        const bg = this.add.rectangle(0, 0, 400, 160, 0x000000, 0.75);
         bg.setStrokeStyle(2, 0xffffff, 0.3);
         this.quizPanel.add(bg);
 
+        // Power bar
+        this.quizPowerBarBg = this.add.rectangle(0, -50, 350, 12, 0x333333);
+        this.quizPanel.add(this.quizPowerBarBg);
+        this.quizPowerBar = this.add.rectangle(0, -50, 350, 12, 0x00ff00);
+        this.quizPanel.add(this.quizPowerBar);
+
         this.quizQuestionText = this.add
-            .text(0, -30, '', {
+            .text(0, -20, '', {
                 fontFamily: 'Arial Black',
                 fontSize: '32px',
                 color: '#ffffff',
@@ -409,7 +417,7 @@ export class Game extends Scene {
         this.quizPanel.add(this.quizQuestionText);
 
         this.quizInputText = this.add
-            .text(0, 20, '', {
+            .text(0, 25, '', {
                 fontFamily: 'Arial Black',
                 fontSize: '36px',
                 color: '#ffdd57',
@@ -419,7 +427,7 @@ export class Game extends Scene {
         this.quizPanel.add(this.quizInputText);
 
         this.quizHintText = this.add
-            .text(0, 55, 'Tape ta réponse puis Entrée ↵', {
+            .text(0, 62, 'Tape ta réponse puis Entrée ↵', {
                 fontFamily: 'Arial',
                 fontSize: '12px',
                 color: '#aaaaaa',
@@ -453,21 +461,55 @@ export class Game extends Scene {
         this.updateQuizUI();
     }
 
-    private handleQuizCorrectAnswer(question: IActiveQuestion): void {
-        // Validate the question is still valid before firing
+    private handleQuizCorrectAnswer(question: IActiveQuestion, damage: number): void {
         if (!question.enemy.getIsAlive()) return;
 
-        this.combatSystem.fireAt(question.tower, question.enemy);
+        this.combatSystem.fireAt(question.tower, question.enemy, damage);
 
-        // Green flash
+        // Speed feedback label
+        const elapsed = Date.now() - question.startTime;
+        let speedLabel = '';
+        let flashColor = 0x00ff00;
+        if (elapsed < C.SPEED_FAST_MS) {
+            speedLabel = '⚡ Critique !';
+            flashColor = 0xffdd00;
+        } else if (elapsed < C.SPEED_MEDIUM_MS) {
+            speedLabel = '🔥 Rapide !';
+            flashColor = 0x00ff00;
+        }
+
+        // Green/gold flash
         const flash = this.add
-            .rectangle(C.CANVAS_WIDTH / 2, 380, 400, 140, 0x00ff00, 0.3)
+            .rectangle(C.CANVAS_WIDTH / 2, 380, 400, 160, flashColor, 0.3)
             .setDepth(C.DEPTH_QUIZ + 1);
         this.tweens.add({
             targets: flash,
             alpha: 0,
             duration: 300,
             onComplete: () => flash.destroy(),
+        });
+
+        // Equation + speed floating text
+        const eqLabel = `${question.factorA} × ${question.factorB} = ${question.answer} ✓`;
+        const fullLabel = speedLabel ? `${eqLabel}\n${speedLabel}` : eqLabel;
+        const fb = this.add
+            .text(question.enemy.x, question.enemy.y - 30, fullLabel, {
+                fontFamily: 'Arial Black',
+                fontSize: '14px',
+                color: elapsed < C.SPEED_FAST_MS ? '#ffdd00' : '#00ff00',
+                stroke: '#000000',
+                strokeThickness: 2,
+                align: 'center',
+            })
+            .setOrigin(0.5)
+            .setDepth(C.DEPTH_EFFECTS);
+
+        this.tweens.add({
+            targets: fb,
+            y: fb.y - 40,
+            alpha: 0,
+            duration: 1200,
+            onComplete: () => fb.destroy(),
         });
     }
 
@@ -477,7 +519,7 @@ export class Game extends Scene {
 
         // Red flash
         const flash = this.add
-            .rectangle(C.CANVAS_WIDTH / 2, 380, 400, 140, 0xff0000, 0.3)
+            .rectangle(C.CANVAS_WIDTH / 2, 380, 400, 160, 0xff0000, 0.3)
             .setDepth(C.DEPTH_QUIZ + 1);
         this.tweens.add({
             targets: flash,
@@ -518,6 +560,20 @@ export class Game extends Scene {
         const input = this.quizSystem.getPlayerInput();
         this.quizInputText.setText(input || '...');
         this.quizHintText.setVisible(true);
+
+        // Update power bar based on elapsed time
+        const elapsed = Date.now() - question.startTime;
+        const maxTime = C.SPEED_SLOW_MS;
+        const ratio = Math.max(0, 1 - elapsed / maxTime);
+        this.quizPowerBar.width = 350 * ratio;
+
+        if (elapsed < C.SPEED_FAST_MS) {
+            this.quizPowerBar.setFillStyle(0x00ff00);
+        } else if (elapsed < C.SPEED_MEDIUM_MS) {
+            this.quizPowerBar.setFillStyle(0xffff00);
+        } else {
+            this.quizPowerBar.setFillStyle(0xff6600);
+        }
     }
 
     private updateTargetHighlight(): void {
@@ -563,7 +619,6 @@ export class Game extends Scene {
     private handleEnemyDied(enemy: Enemy): void {
         this.totalEnemiesKilled++;
         this.economySystem.rewardEnemyKilled(enemy.getConfig().id === 'boss');
-        this.showEquationFeedback(enemy);
         this.updateHUD();
     }
 
@@ -619,29 +674,6 @@ export class Game extends Scene {
     }
 
     // ── Feedback ─────────────────────────────────────────────────
-
-    private showEquationFeedback(enemy: Enemy): void {
-        const label = `${enemy.getOperandA()} × ${enemy.getOperandB()} = ${enemy.getNumber()} ✓`;
-
-        const fb = this.add
-            .text(enemy.x, enemy.y - 30, label, {
-                fontFamily: 'Arial',
-                fontSize: '14px',
-                color: '#00ff00',
-                stroke: '#000000',
-                strokeThickness: 2,
-            })
-            .setOrigin(0.5)
-            .setDepth(C.DEPTH_EFFECTS);
-
-        this.tweens.add({
-            targets: fb,
-            y: fb.y - 40,
-            alpha: 0,
-            duration: 1200,
-            onComplete: () => fb.destroy(),
-        });
-    }
 
     // ── Main Loop ───────────────────────────────────────────────
 

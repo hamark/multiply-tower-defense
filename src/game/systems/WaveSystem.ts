@@ -1,7 +1,6 @@
 import * as Phaser from 'phaser';
 import { IWaveConfig } from '../types/GameTypes';
 import { ENEMY_CONFIGS } from '../constants/EnemyData';
-import { generateQuestion } from '../utils/MathUtils';
 import { Enemy } from '../entities/Enemy';
 
 export interface WaveCallbacks {
@@ -53,19 +52,18 @@ export class WaveSystem {
       this.scene.time.addEvent({
         delay: group.spawnInterval,
         repeat: group.count - 1,
-        callback: () => this.spawnEnemy(group.enemyType, group.numberMin, group.numberMax),
+        callback: () => this.spawnEnemy(group.enemyType),
       });
     }
 
     return true;
   }
 
-  private spawnEnemy(type: string, min: number, max: number): void {
+  private spawnEnemy(type: string): void {
     const config = ENEMY_CONFIGS[type];
     if (!config) return;
 
-    const question = generateQuestion(this.tables, min, max);
-    const enemy = new Enemy(this.scene, config, question.operandA, question.operandB, this.waypoints);
+    const enemy = new Enemy(this.scene, config, this.waypoints);
 
     enemy.on('enemy-died', (e: Enemy) => this.handleEnemyDied(e));
     enemy.on('enemy-reached-base', (e: Enemy) => this.handleEnemyReachedBase(e));

@@ -12,14 +12,14 @@ export class CombatSystem {
   }
 
   /** Fire a projectile from tower toward enemy (called on correct quiz answer) */
-  fireAt(tower: Tower, enemy: Enemy): void {
+  fireAt(tower: Tower, enemy: Enemy, damage: number): void {
     const color = parseInt(tower.getConfig().color.replace('#', ''), 16);
     const projectile = new Projectile(
       this.scene,
       tower.x,
       tower.y,
       enemy,
-      tower.getConfig().damage,
+      damage,
       color,
     );
     this.projectiles.push(projectile);

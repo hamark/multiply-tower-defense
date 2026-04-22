@@ -1,39 +1,36 @@
 import { ITowerConfig } from '../types/GameTypes';
 
 export const TOWER_CONFIGS: Record<string, ITowerConfig> = {
-  'tower-wood-x2': {
-    id: 'tower-wood-x2',
-    name: 'Tour ×2',
-    factors: [2],
+  'tower-wood': {
+    id: 'tower-wood',
+    name: 'Bois',
     range: 128,
     fireRate: 1000,
     damage: 1,
     cost: 25,
-    description: 'Attaque les multiples de 2',
+    description: 'Tour simple, courte portée',
     color: '#4CAF50',
   },
-  'tower-wood-x3': {
-    id: 'tower-wood-x3',
-    name: 'Tour ×3',
-    factors: [3],
-    range: 128,
+  'tower-stone': {
+    id: 'tower-stone',
+    name: 'Pierre',
+    range: 192,
     fireRate: 1000,
     damage: 1,
-    cost: 30,
-    description: 'Attaque les multiples de 3',
-    color: '#8BC34A',
+    cost: 50,
+    description: 'Portée moyenne, solide',
+    color: '#2196F3',
   },
-  'tower-wood-x5': {
-    id: 'tower-wood-x5',
-    name: 'Tour ×5',
-    factors: [5],
-    range: 128,
+  'tower-magic': {
+    id: 'tower-magic',
+    name: 'Magique',
+    range: 256,
     fireRate: 1000,
-    damage: 1,
-    cost: 35,
-    description: 'Attaque les multiples de 5',
-    color: '#CDDC39',
+    damage: 2,
+    cost: 100,
+    description: 'Longue portée, puissante',
+    color: '#9C27B0',
   },
 };
 
-export const WORLD1_TOWERS = ['tower-wood-x2', 'tower-wood-x3', 'tower-wood-x5'];
+export const WORLD1_TOWERS = ['tower-wood', 'tower-stone', 'tower-magic'];

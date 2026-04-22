@@ -12,7 +12,6 @@ export enum TileType {
 export interface ITowerConfig {
   id: string;
   name: string;
-  factors: number[];
   range: number;
   fireRate: number;
   damage: number;
@@ -64,8 +63,6 @@ export interface IWaveConfig {
   waveNumber: number;
   enemies: Array<{
     enemyType: string;
-    numberMin: number;
-    numberMax: number;
     count: number;
     spawnInterval: number;
   }>;

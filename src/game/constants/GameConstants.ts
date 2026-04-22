@@ -52,3 +52,11 @@ export const HEALTH_BAR_OFFSET_Y = -28;
 // Quiz
 export const PENALTY_WRONG_ANSWER = 5;
 export const DEPTH_QUIZ = 90;
+
+// Speed-based damage
+export const SPEED_FAST_MS = 3000;
+export const SPEED_MEDIUM_MS = 6000;
+export const SPEED_SLOW_MS = 10000;
+export const DAMAGE_MULT_FAST = 3;
+export const DAMAGE_MULT_MEDIUM = 2;
+export const DAMAGE_MULT_NORMAL = 1;

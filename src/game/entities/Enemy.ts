@@ -2,7 +2,6 @@ import * as Phaser from 'phaser';
 import { IEnemyConfig } from '../types/GameTypes';
 import {
   ENEMY_RADIUS,
-  ENEMY_FONT_SIZE,
   HEALTH_BAR_WIDTH,
   HEALTH_BAR_HEIGHT,
   HEALTH_BAR_OFFSET_Y,
@@ -12,9 +11,6 @@ import { getPositionOnPath, totalPathLength } from '../utils/MathUtils';
 
 export class Enemy extends Phaser.GameObjects.Container {
   private config: IEnemyConfig;
-  private number: number;
-  private operandA: number;
-  private operandB: number;
   private currentHealth: number;
   private maxHealth: number;
   private pathProgress: number = 0;
@@ -22,7 +18,6 @@ export class Enemy extends Phaser.GameObjects.Container {
   private alive: boolean = true;
 
   private body_circle: Phaser.GameObjects.Arc;
-  private numberText: Phaser.GameObjects.Text;
   private healthBarBg: Phaser.GameObjects.Rectangle;
   private healthBarFill: Phaser.GameObjects.Rectangle;
 
@@ -32,17 +27,12 @@ export class Enemy extends Phaser.GameObjects.Container {
   constructor(
     scene: Phaser.Scene,
     config: IEnemyConfig,
-    operandA: number,
-    operandB: number,
     waypoints: { x: number; y: number }[],
   ) {
     const startPos = waypoints[0];
     super(scene, startPos.x, startPos.y);
 
     this.config = config;
-    this.operandA = operandA;
-    this.operandB = operandB;
-    this.number = operandA * operandB;
     this.maxHealth = config.maxHealth;
     this.currentHealth = config.maxHealth;
     this.waypoints = waypoints;
@@ -60,16 +50,6 @@ export class Enemy extends Phaser.GameObjects.Container {
     this.body_circle = this.scene.add.circle(0, 0, ENEMY_RADIUS, color);
     this.body_circle.setStrokeStyle(2, 0x000000);
     this.add(this.body_circle);
-
-    this.numberText = this.scene.add.text(0, 0, `${this.operandA}×${this.operandB}`, {
-      fontFamily: 'Arial Black',
-      fontSize: `${ENEMY_FONT_SIZE}px`,
-      color: '#ffffff',
-      stroke: '#000000',
-      strokeThickness: 3,
-      align: 'center',
-    }).setOrigin(0.5);
-    this.add(this.numberText);
 
     this.healthBarBg = this.scene.add.rectangle(
       0, HEALTH_BAR_OFFSET_Y, HEALTH_BAR_WIDTH, HEALTH_BAR_HEIGHT, 0x333333,
@@ -141,10 +121,7 @@ export class Enemy extends Phaser.GameObjects.Container {
     this.destroy();
   }
 
-  getNumber(): number { return this.number; }
   getIsAlive(): boolean { return this.alive; }
   getConfig(): IEnemyConfig { return this.config; }
   getPathProgress(): number { return this.pathProgress; }
-  getOperandA(): number { return this.operandA; }
-  getOperandB(): number { return this.operandB; }
 }

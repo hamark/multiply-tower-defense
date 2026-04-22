@@ -1,6 +1,13 @@
 import { Tower } from '../entities/Tower';
 import { Enemy } from '../entities/Enemy';
-import { canTowerAttack, distance } from '../utils/MathUtils';
+import { distance } from '../utils/MathUtils';
+import {
+  SPEED_FAST_MS,
+  SPEED_MEDIUM_MS,
+  DAMAGE_MULT_FAST,
+  DAMAGE_MULT_MEDIUM,
+  DAMAGE_MULT_NORMAL,
+} from '../constants/GameConstants';
 
 export interface IActiveQuestion {
   tower: Tower;
@@ -8,10 +15,11 @@ export interface IActiveQuestion {
   factorA: number;
   factorB: number;
   answer: number;
+  startTime: number;
 }
 
 export interface QuizCallbacks {
-  onCorrectAnswer: (question: IActiveQuestion) => void;
+  onCorrectAnswer: (question: IActiveQuestion, damage: number) => void;
   onWrongAnswer: (question: IActiveQuestion) => void;
 }
 
@@ -19,14 +27,15 @@ export class QuizSystem {
   private currentQuestion: IActiveQuestion | null = null;
   private playerInput: string = '';
   private callbacks: QuizCallbacks;
+  private tables: number[];
 
-  constructor(callbacks: QuizCallbacks) {
+  constructor(tables: number[], callbacks: QuizCallbacks) {
+    this.tables = tables;
     this.callbacks = callbacks;
   }
 
   /**
-   * Each frame: validate current question still makes sense,
-   * then find a new one if needed.
+   * Each frame: validate current question, find new one if needed.
    */
   update(towers: Tower[], enemies: Enemy[]): void {
     if (this.currentQuestion) {
@@ -41,17 +50,16 @@ export class QuizSystem {
     }
 
     if (!this.currentQuestion) {
-      this.currentQuestion = this.findNextQuestion(towers, enemies);
-      this.playerInput = '';
+      this.findAndSetNextQuestion(towers, enemies);
     }
   }
 
   /**
-   * Find the most urgent question: the enemy furthest along the path
-   * that is in range of at least one tower.
+   * Find the most urgent enemy in range of any tower, generate a random question.
    */
-  private findNextQuestion(towers: Tower[], enemies: Enemy[]): IActiveQuestion | null {
-    let bestQuestion: IActiveQuestion | null = null;
+  private findAndSetNextQuestion(towers: Tower[], enemies: Enemy[]): void {
+    let bestEnemy: Enemy | null = null;
+    let bestTower: Tower | null = null;
     let bestProgress = -1;
 
     for (const enemy of enemies) {
@@ -59,26 +67,35 @@ export class QuizSystem {
       if (enemy.getPathProgress() <= bestProgress) continue;
 
       for (const tower of towers) {
-        if (!canTowerAttack(tower.getConfig().factors, enemy.getNumber())) continue;
         if (distance(tower.x, tower.y, enemy.x, enemy.y) > tower.getConfig().range) continue;
 
         bestProgress = enemy.getPathProgress();
-        bestQuestion = {
-          tower,
-          enemy,
-          factorA: enemy.getOperandA(),
-          factorB: enemy.getOperandB(),
-          answer: enemy.getNumber(),
-        };
+        bestEnemy = enemy;
+        bestTower = tower;
         break;
       }
     }
 
-    return bestQuestion;
+    if (bestEnemy && bestTower) {
+      const q = this.generateQuestion();
+      this.currentQuestion = {
+        tower: bestTower,
+        enemy: bestEnemy,
+        ...q,
+        startTime: Date.now(),
+      };
+      this.playerInput = '';
+    }
+  }
+
+  private generateQuestion(): { factorA: number; factorB: number; answer: number } {
+    const factorA = this.tables[Math.floor(Math.random() * this.tables.length)];
+    const factorB = Math.floor(Math.random() * 9) + 2; // 2 to 10
+    return { factorA, factorB, answer: factorA * factorB };
   }
 
   /**
-   * Validate the player's current input against the active question.
+   * Validate the player's input. On correct answer, calculate speed-based damage.
    */
   submitAnswer(): 'correct' | 'wrong' | 'empty' {
     if (!this.currentQuestion || !this.playerInput) return 'empty';
@@ -91,15 +108,23 @@ export class QuizSystem {
 
     if (answer === this.currentQuestion.answer) {
       const q = this.currentQuestion;
+      const elapsed = Date.now() - q.startTime;
+      const damage = this.calculateDamage(q.tower.getConfig().damage, elapsed);
       this.currentQuestion = null;
       this.playerInput = '';
-      this.callbacks.onCorrectAnswer(q);
+      this.callbacks.onCorrectAnswer(q, damage);
       return 'correct';
     } else {
       this.playerInput = '';
       this.callbacks.onWrongAnswer(this.currentQuestion);
       return 'wrong';
     }
+  }
+
+  private calculateDamage(baseDamage: number, elapsedMs: number): number {
+    if (elapsedMs < SPEED_FAST_MS) return baseDamage * DAMAGE_MULT_FAST;
+    if (elapsedMs < SPEED_MEDIUM_MS) return baseDamage * DAMAGE_MULT_MEDIUM;
+    return baseDamage * DAMAGE_MULT_NORMAL;
   }
 
   getCurrentQuestion(): IActiveQuestion | null {
